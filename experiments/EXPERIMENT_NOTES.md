@@ -1,40 +1,35 @@
-# Experiment Notes: Commodity Price Forecasting & AutoML
+# Experiment Notes: Multi-Horizon Commodity Forecasting & AutoML
 
 ## 1. Experiment Setup (Reproducibility)
-- **Dataset:** `data/weekly_commodity_prices.csv` (SHA-256: `148bfaf5d74f42e7e674a5cdf5804d9be9916c3adba92afc1e32c0ab878717ed`)
-- **Target:** 1-week-ahead price (`USD/MT`) for **Soybeans** and **Wheat**
-- **Training Window:** `2022-04-08` to `2026-06-05` (`218` weekly observations per commodity)
-- **Holdout Period:** `2026-06-12` to `2026-12-04` (`26` later weeks — strictly unseen during training/tuning)
-- **Cross-Validation:** `TimeSeriesSplit(n_splits=5)` (expanding chronological folds, no random shuffling)
-- **Random Seed:** `42`
+- **Dataset:** `data/weekly_commodity_prices.csv` (`771` weekly Friday observations across `Wheat`, `Corn`, `Soybeans` + exogenous `WTI Crude Oil`, `DXY`, `USD/BRL`, `USD/INR`, and cross-commodity spreads; SHA-256 logged in `experiment_log.json`).
+- **Horizons Evaluated:** `1-Week Ahead (h=1)` (tactical weekly desk) and `4-Week Ahead (h=4)` (1-month sourcing budget).
+- **Target Formulation:** Predict price change $\Delta y_{t+h} = y_{t+h} - y_t$ and reconstruct $\hat{y}_{t+h} = y_t + \widehat{\Delta y}_{t+h}$ so tree ensembles do not fail when prices trend outside historical ranges.
+- **Holdout Period:** Strictly later **26-week chronological holdout** (`2026-06-12` to `2026-12-04`).
+- **Baselines:** `Baseline_Naive_Persistence`, `Baseline_MA4`, and expanding-window `Baseline_HoltWinters_ETS` (`statsmodels` damped additive trend).
+- **AutoML Search:** `TimeSeriesSplit(n_splits=5)` across `Ridge`, `Lasso`, `ElasticNet`, `RandomForest`, `ExtraTrees`, `GradientBoosting`, and `HistGradientBoosting`, plus **Expanding Walk-Forward Refit** of the CV-winning model.
 
-## 2. Results Comparison (Holdout Period)
+## 2. Holdout Results Summary
 
-### Soybeans
-| Model | CV MAE | Holdout MAE (USD/MT) | Holdout RMSE (USD/MT) | Holdout MAPE (%) |
-| :--- | ---: | ---: | ---: | ---: |
-| **Baseline_Naive_Persistence** | — | **8.72** | **10.75** | **1.95%** |
-| AutoML_Lasso (`alpha=1.0`) | 15.53 | 9.07 | 11.02 | 2.02% |
-| AutoML_RandomForest | 28.65 | 10.82 | 13.29 | 2.39% |
-| AutoML_Ridge (`alpha=10.0`, CV winner) | 12.33 | 11.13 | 14.19 | 2.47% |
-| AutoML_GradientBoosting | 29.65 | 11.62 | 13.96 | 2.56% |
-| AutoML_HistGradientBoosting | 34.00 | 12.24 | 15.04 | 2.70% |
-| Baseline_MA4 | — | 15.38 | 17.86 | 3.42% |
-| AutoML_ExtraTrees | 32.44 | 15.93 | 20.37 | 3.49% |
+### 1-Week Ahead (`h=1`)
+| Commodity | Naive MAE | ETS MAE | CV-Winner Walk-Forward | Walk-Fwd MAE | Best Holdout Model | Best MAE (MASE) | Best Dir Acc (%) |
+| :--- | ---: | ---: | :--- | ---: | :--- | ---: | ---: |
+| **Wheat** | 6.93 | 6.92 | `AutoML_Lasso_WalkForward` | **6.84** | `AutoML_RandomForest` | **6.46** (`0.932`) | `65.4%` (`Ridge`) |
+| **Corn** | **4.52** | 4.53 | `AutoML_ExtraTrees_WalkForward` | 4.76 | `Baseline_Naive_Persistence` | **4.52** (`1.000`) | `57.7%` (`ExtraTrees_WF`) |
+| **Soybeans** | **8.71** | 8.98 | `AutoML_ExtraTrees_WalkForward` | 8.95 | `Baseline_Naive_Persistence` | **8.71** (`1.000`) | `57.7%` (`HistGB`) |
 
-### Wheat
-| Model | CV MAE | Holdout MAE (USD/MT) | Holdout RMSE (USD/MT) | Holdout MAPE (%) |
-| :--- | ---: | ---: | ---: | ---: |
-| **AutoML_Lasso (`alpha=5.0`, CV winner)** | **9.22** | **6.89** | **8.18** | **2.87%** |
-| Baseline_Naive_Persistence | — | 6.94 | 8.26 | 2.89% |
-| AutoML_Ridge (`alpha=10.0`) | 14.87 | 7.96 | 10.86 | 3.29% |
-| AutoML_GradientBoosting | 27.37 | 8.57 | 11.10 | 3.48% |
-| AutoML_RandomForest | 23.01 | 8.59 | 11.23 | 3.50% |
-| AutoML_ExtraTrees | 21.36 | 8.93 | 11.64 | 3.63% |
-| AutoML_HistGradientBoosting | 25.40 | 9.77 | 13.23 | 3.93% |
-| Baseline_MA4 | — | 11.84 | 14.24 | 4.97% |
+### 4-Week Ahead (`h=4`)
+| Commodity | Naive MAE | ETS MAE | CV-Winner Walk-Forward | Walk-Fwd MAE | Best Holdout Model | Best MAE (MASE) | Best Dir Acc (%) |
+| :--- | ---: | ---: | :--- | ---: | :--- | ---: | ---: |
+| **Wheat** | 18.85 | 18.78 | `AutoML_ExtraTrees_WalkForward` | 19.51 | `AutoML_ElasticNet` | **17.72** (`0.940`) | `80.8%` (`Ridge`) |
+| **Corn** | **13.78** | 13.86 | `AutoML_ExtraTrees_WalkForward` | 16.10 | `Baseline_Naive_Persistence` | **13.78** (`1.000`) | `50.0%` (`ETS`) |
+| **Soybeans** | 23.12 | 22.94 | `AutoML_ElasticNet_WalkForward` | **22.82** | `AutoML_Lasso` | **22.13** (`0.957`) | `65.4%` (`MA4`) |
 
-## 3. Key Findings & Takeaways
-1. **Simple Baselines Are Hard to Beat:** On Soybeans, the **Naive Persistence baseline** (`MAE = $8.72/MT`) outperformed every AutoML model on the holdout period. Liquid futures behave closely to a random walk week-to-week when using price-only lag features.
-2. **Regularized Linear Models Beat Tree Ensembles:** On Wheat, `AutoML_Lasso` (`MAE = $6.89/MT`) marginally beat Naive Persistence (`$6.94/MT`) and significantly outperformed tree ensembles (`$8.57–$9.77/MT`), because L1 regularization shrank noisy lags while preserving the current price level, whereas tree ensembles struggle to extrapolate outside historical training regimes with small weekly sample sizes (`n=218`).
-3. **Next Iteration Ideas:** Add exogenous fundamental drivers (USDA WASDE ending-stock revisions, export sales pace, freight indices, and USD/BRL or USD/INR FX) rather than relying solely on lagged prices.
+## 3. Top Permutation Drivers (4-Week Ahead Holdout)
+- **Wheat (`AutoML_ExtraTrees`):** `crude_ret_4w` (WTI Crude freight/energy proxy, `+0.2150`), `rsi_14w` (`+0.1650`), `soy_corn_ratio` (`+0.0164`).
+- **Corn (`AutoML_ExtraTrees`):** `rsi_14w` (`+0.2820`), `price_vs_ma12_pct` (`+0.1228`), `ret_12w` (`+0.0472`).
+- **Soybeans (`AutoML_ElasticNet`):** `rsi_14w` (`+0.8127`), `ret_8w` (`+0.2125`), `ret_12w` (`+0.1336`).
+
+## 4. Key Analytical Conclusions
+1. **Horizon Matters:** At `1-week` ahead, liquid futures (`Corn`, `Soybeans`) behave close to a random walk, making Naive Persistence hard to beat; at `4-week` ahead, momentum/mean-reversion (`rsi_14w`, `ret_8w`) and energy/freight (`crude_ret_4w`) add measurable predictive signal (`MASE < 1.0`).
+2. **CV Winner != Guaranteed Holdout Winner:** On 4-week Wheat, `AutoML_ExtraTrees` had the lowest `TimeSeriesSplit` CV error (`11.80`) but underperformed Naive (`19.51` vs `18.85`) on the later holdout, whereas simpler regularized linear models (`ElasticNet`, `Ridge`) generalized far better—highlighting why holdout validation and baseline benchmarking are critical.
+3. **Zero-Leakage Verification:** Automated `pytest` checks confirm that perturbing future prices leaves earlier feature vectors untouched.

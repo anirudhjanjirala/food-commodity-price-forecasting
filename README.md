@@ -1,39 +1,42 @@
 # Food Commodity Price Forecasting & AutoML Experiment
 
-Reproducible time-series baseline and AutoML comparison for weekly **Soybean** and **Wheat** prices (`USD/MT`), evaluated strictly on a later 26-week chronological holdout period.
+Multi-horizon (`1-week` and `4-week`) reproducible commodity forecasting framework comparing statistical time-series baselines (**Naive Persistence**, **4-Week Moving Average**, **Holt-Winters Exponential Smoothing**) against an **Exogenous AutoML Pipeline** with expanding walk-forward evaluation and automated leakage tests (`pytest`).
 
 ## Project Objective
-1. Reproduce simple time-series baselines (**Naive Persistence** and **4-Week Moving Average**).
-2. Run an automated model search and hyperparameter tuning pipeline (**AutoML** across Ridge, Lasso, Random Forest, Extra Trees, Gradient Boosting, and HistGradientBoosting) using `TimeSeriesSplit(n_splits=5)`.
-3. Compare all models on a strictly later **26-week holdout window** (`2026-06-12` to `2026-12-04`) using **MAE**, **RMSE**, and **MAPE**.
-4. Log dataset SHA-256 hashes, date ranges, hyperparameters, and error metrics for full teammate reproducibility.
+1. **Engineer leak-free exogenous features:** Combine weekly `Wheat`, `Corn`, and `Soybean` prices (`USD/MT`) with macro/freight/FX drivers (`WTI Crude Oil`, `DXY`, `USD/BRL`, `USD/INR`), cross-commodity spreads (`soy_corn_ratio`, `wheat_corn_spread`), `14-week RSI`, rolling volatility, and seasonality.
+2. **Benchmark against strong baselines:** Compare Naive Persistence, MA(4), and expanding-window `statsmodels` **Holt-Winters ETS** against 7 AutoML model families tuned with `TimeSeriesSplit(n_splits=5)` plus **Expanding Walk-Forward Refits**.
+3. **Evaluate on a strict 26-week holdout (`2026-06-12` to `2026-12-04`):** Measure **MAE**, **RMSE**, **MAPE (%)**, **MASE** (vs. Naive), **Directional Accuracy (%)**, and **Permutation Feature Importance**.
+4. **Enforce reproducibility & zero leakage:** Log dataset SHA-256 hashes, hyperparameters, and metrics in `experiments/experiment_log.json`, backed by `pytest` leakage tests.
 
 ## Repository Structure
 ```text
 food-commodity-price-forecasting/
 ├── data/
-│   └── weekly_commodity_prices.csv     # Weekly Soybeans & Wheat prices (USD/MT)
+│   └── weekly_commodity_prices.csv     # Weekly Wheat, Corn, Soybeans + macro/FX drivers
 ├── scripts/
-│   ├── 00_prepare_dataset.py           # Prepares weekly dataset & logs SHA-256 hash
-│   └── 01_run_forecasting_automl.py    # Runs baselines, TimeSeriesSplit AutoML & holdout eval
+│   ├── 00_prepare_dataset.py           # Prepares weekly dataset & cross-commodity spreads
+│   └── 01_run_forecasting_automl.py    # Baselines, ETS, TimeSeriesSplit AutoML & Walk-Forward
+├── tests/
+│   └── test_forecasting.py             # Zero-leakage & artifact integrity pytest suite
 ├── experiments/
-│   ├── experiment_log.json             # Machine-readable settings, hashes & metrics
-│   └── EXPERIMENT_NOTES.md             # Key findings & baseline vs AutoML analysis
+│   ├── experiment_log.json             # Hashes, parameters, CV & holdout metrics
+│   └── EXPERIMENT_NOTES.md             # Multi-horizon & CV-vs-Holdout analysis
 └── reports/
-    ├── model_comparison.csv            # Full holdout metrics table
-    ├── holdout_predictions.csv         # Actual vs Baseline vs AutoML weekly forecasts
-    └── forecast_comparison.png         # Holdout plots & MAE comparison charts
+    ├── model_comparison.csv            # Full comparison table (h=1 & h=4)
+    ├── holdout_predictions.csv         # Actual vs Baseline vs ETS vs AutoML predictions
+    ├── feature_importance.csv          # Holdout permutation importance scores
+    ├── forecast_comparison_h1.png      # 1-Week Ahead holdout & MAE plots
+    ├── forecast_comparison_h4.png      # 4-Week Ahead holdout & MAE plots
+    └── feature_importance.png          # Top exogenous & technical drivers
 ```
 
-## Key Results Summary
-- **Soybeans Holdout:** `Baseline_Naive_Persistence` achieved the lowest error (**MAE $8.72/MT**, **RMSE $10.75/MT**, **MAPE 1.95%**), beating CV-selected `AutoML_Ridge` (**MAE $11.13/MT**).
-- **Wheat Holdout:** CV-selected `AutoML_Lasso` achieved the lowest error (**MAE $6.89/MT**, **RMSE $8.18/MT**, **MAPE 2.87%**), narrowly outperforming `Baseline_Naive_Persistence` (**MAE $6.94/MT**) and outperforming all tree-based ensembles (**MAE $8.57–$9.77/MT**).
+![4-Week Forecast Comparison](reports/forecast_comparison_h4.png)
+![Feature Importance](reports/feature_importance.png)
 
-![Forecast Comparison](reports/forecast_comparison.png)
-
-## How to Reproduce
+## Reproduce & Test
 ```bash
 pip install -r requirements.txt
 python scripts/00_prepare_dataset.py
 python scripts/01_run_forecasting_automl.py
+python -m pytest -v
 ```
