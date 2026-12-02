@@ -1,0 +1,212 @@
+{
+  "run_timestamp_utc": "2026-12-02T12:21:36.530733+00:00",
+  "dataset_path": "data/weekly_commodity_prices.csv",
+  "dataset_sha256": "148bfaf5d74f42e7e674a5cdf5804d9be9916c3adba92afc1e32c0ab878717ed",
+  "holdout_weeks": 26,
+  "cv_strategy": "TimeSeriesSplit(n_splits=5)",
+  "random_state": 42,
+  "commodities": [
+    {
+      "commodity": "Soybeans",
+      "train_rows": 218,
+      "holdout_rows": 26,
+      "train_range": "2022-04-08 to 2026-06-05",
+      "holdout_range": "2026-06-12 to 2026-12-04",
+      "selected_automl_model": "AutoML_Ridge",
+      "selected_cv_mae": 12.33,
+      "selected_best_params": {
+        "model__alpha": 10.0
+      },
+      "feature_columns": [
+        "price_usd_mt",
+        "lag_1",
+        "lag_2",
+        "lag_3",
+        "lag_4",
+        "lag_8",
+        "lag_12",
+        "roll_mean_4w",
+        "roll_std_4w",
+        "roll_mean_12w",
+        "momentum_4w",
+        "month",
+        "sin_week",
+        "cos_week"
+      ]
+    },
+    {
+      "commodity": "Wheat",
+      "train_rows": 218,
+      "holdout_rows": 26,
+      "train_range": "2022-04-08 to 2026-06-05",
+      "holdout_range": "2026-06-12 to 2026-12-04",
+      "selected_automl_model": "AutoML_Lasso",
+      "selected_cv_mae": 9.22,
+      "selected_best_params": {
+        "model__alpha": 5.0
+      },
+      "feature_columns": [
+        "price_usd_mt",
+        "lag_1",
+        "lag_2",
+        "lag_3",
+        "lag_4",
+        "lag_8",
+        "lag_12",
+        "roll_mean_4w",
+        "roll_std_4w",
+        "roll_mean_12w",
+        "momentum_4w",
+        "month",
+        "sin_week",
+        "cos_week"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "commodity": "Soybeans",
+      "model": "Baseline_Naive_Persistence",
+      "cv_mae": null,
+      "MAE": 8.72,
+      "RMSE": 10.75,
+      "MAPE_pct": 1.95,
+      "best_params": "{}"
+    },
+    {
+      "commodity": "Soybeans",
+      "model": "Baseline_MA4",
+      "cv_mae": null,
+      "MAE": 15.38,
+      "RMSE": 17.86,
+      "MAPE_pct": 3.42,
+      "best_params": "{\"window\": 4}"
+    },
+    {
+      "commodity": "Soybeans",
+      "model": "AutoML_Ridge",
+      "cv_mae": 12.33,
+      "MAE": 11.13,
+      "RMSE": 14.19,
+      "MAPE_pct": 2.47,
+      "best_params": "{\"model__alpha\": 10.0}"
+    },
+    {
+      "commodity": "Soybeans",
+      "model": "AutoML_Lasso",
+      "cv_mae": 15.53,
+      "MAE": 9.07,
+      "RMSE": 11.02,
+      "MAPE_pct": 2.02,
+      "best_params": "{\"model__alpha\": 1.0}"
+    },
+    {
+      "commodity": "Soybeans",
+      "model": "AutoML_RandomForest",
+      "cv_mae": 28.65,
+      "MAE": 10.82,
+      "RMSE": 13.29,
+      "MAPE_pct": 2.39,
+      "best_params": "{\"max_depth\": 4, \"min_samples_leaf\": 5, \"n_estimators\": 100}"
+    },
+    {
+      "commodity": "Soybeans",
+      "model": "AutoML_ExtraTrees",
+      "cv_mae": 32.44,
+      "MAE": 15.93,
+      "RMSE": 20.37,
+      "MAPE_pct": 3.49,
+      "best_params": "{\"max_depth\": 10, \"min_samples_leaf\": 5, \"n_estimators\": 200}"
+    },
+    {
+      "commodity": "Soybeans",
+      "model": "AutoML_GradientBoosting",
+      "cv_mae": 29.65,
+      "MAE": 11.62,
+      "RMSE": 13.96,
+      "MAPE_pct": 2.56,
+      "best_params": "{\"learning_rate\": 0.03, \"max_depth\": 2, \"n_estimators\": 200}"
+    },
+    {
+      "commodity": "Soybeans",
+      "model": "AutoML_HistGradientBoosting",
+      "cv_mae": 34.0,
+      "MAE": 12.24,
+      "RMSE": 15.04,
+      "MAPE_pct": 2.7,
+      "best_params": "{\"learning_rate\": 0.03, \"max_depth\": 3, \"max_iter\": 200}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "Baseline_Naive_Persistence",
+      "cv_mae": null,
+      "MAE": 6.94,
+      "RMSE": 8.26,
+      "MAPE_pct": 2.89,
+      "best_params": "{}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "Baseline_MA4",
+      "cv_mae": null,
+      "MAE": 11.84,
+      "RMSE": 14.24,
+      "MAPE_pct": 4.97,
+      "best_params": "{\"window\": 4}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "AutoML_Ridge",
+      "cv_mae": 14.87,
+      "MAE": 7.96,
+      "RMSE": 10.86,
+      "MAPE_pct": 3.29,
+      "best_params": "{\"model__alpha\": 50.0}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "AutoML_Lasso",
+      "cv_mae": 9.22,
+      "MAE": 6.89,
+      "RMSE": 8.18,
+      "MAPE_pct": 2.87,
+      "best_params": "{\"model__alpha\": 5.0}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "AutoML_RandomForest",
+      "cv_mae": 23.01,
+      "MAE": 8.59,
+      "RMSE": 11.23,
+      "MAPE_pct": 3.5,
+      "best_params": "{\"max_depth\": 10, \"min_samples_leaf\": 5, \"n_estimators\": 200}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "AutoML_ExtraTrees",
+      "cv_mae": 21.36,
+      "MAE": 8.93,
+      "RMSE": 11.64,
+      "MAPE_pct": 3.63,
+      "best_params": "{\"max_depth\": 6, \"min_samples_leaf\": 2, \"n_estimators\": 200}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "AutoML_GradientBoosting",
+      "cv_mae": 27.37,
+      "MAE": 8.57,
+      "RMSE": 11.1,
+      "MAPE_pct": 3.48,
+      "best_params": "{\"learning_rate\": 0.03, \"max_depth\": 2, \"n_estimators\": 200}"
+    },
+    {
+      "commodity": "Wheat",
+      "model": "AutoML_HistGradientBoosting",
+      "cv_mae": 25.4,
+      "MAE": 9.77,
+      "RMSE": 13.23,
+      "MAPE_pct": 3.93,
+      "best_params": "{\"learning_rate\": 0.08, \"max_depth\": 5, \"max_iter\": 200}"
+    }
+  ]
+}
